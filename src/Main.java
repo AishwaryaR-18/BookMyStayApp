@@ -1,96 +1,152 @@
-import java.util.HashMap;
+import java.io.*;
+import java.util.*;
 
-abstract class Room {
+// Reservation (Serializable)
+class Reservation implements Serializable {
+    String reservationId;
+    String guestName;
     String roomType;
-    int beds;
-    double price;
 
-    Room(String roomType, int beds, double price) {
+    Reservation(String reservationId, String guestName, String roomType) {
+        this.reservationId = reservationId;
+        this.guestName = guestName;
         this.roomType = roomType;
-        this.beds = beds;
-        this.price = price;
     }
 
-    void displayRoomDetails() {
-        System.out.println("Room Type: " + roomType);
-        System.out.println("Beds: " + beds);
-        System.out.println("Price per night: " + price);
+    void display() {
+        System.out.println(reservationId + " | " + guestName + " | " + roomType);
     }
 }
 
-class SingleRoom extends Room {
-    SingleRoom() {
-        super("Single Room", 1, 1000);
-    }
-}
-
-class DoubleRoom extends Room {
-    DoubleRoom() {
-        super("Double Room", 2, 1800);
-    }
-}
-
-class SuiteRoom extends Room {
-    SuiteRoom() {
-        super("Suite Room", 3, 3500);
-    }
-}
-
-class RoomInventory {
+// Inventory (Serializable)
+class InventoryService implements Serializable {
 
     private HashMap<String, Integer> inventory;
 
-    RoomInventory() {
+    InventoryService() {
         inventory = new HashMap<>();
-
-        inventory.put("Single Room", 5);
-        inventory.put("Double Room", 3);
-        inventory.put("Suite Room", 2);
+        inventory.put("Single Room", 2);
+        inventory.put("Double Room", 2);
+        inventory.put("Suite Room", 1);
     }
 
-    int getAvailability(String roomType) {
-        return inventory.getOrDefault(roomType, 0);
+    HashMap<String, Integer> getInventory() {
+        return inventory;
     }
 
-    void updateAvailability(String roomType, int count) {
-        inventory.put(roomType, count);
+    void setInventory(HashMap<String, Integer> inventory) {
+        this.inventory = inventory;
     }
 
     void displayInventory() {
-        System.out.println("\nCurrent Room Inventory:");
+        System.out.println("\nInventory State:");
         for (String type : inventory.keySet()) {
             System.out.println(type + " : " + inventory.get(type));
         }
     }
 }
 
+// Booking History (Serializable)
+class BookingHistory implements Serializable {
+
+    private List<Reservation> history;
+
+    BookingHistory() {
+        history = new ArrayList<>();
+    }
+
+    void addReservation(Reservation r) {
+        history.add(r);
+    }
+
+    List<Reservation> getHistory() {
+        return history;
+    }
+
+    void display() {
+        System.out.println("\nBooking History:");
+        for (Reservation r : history) {
+            r.display();
+        }
+    }
+}
+
+// Persistence Service
+class PersistenceService {
+
+    private static final String FILE_NAME = "booking_data.ser";
+
+    // SAVE (Serialization)
+    void save(InventoryService inventory, BookingHistory history) {
+
+        try (ObjectOutputStream out =
+                     new ObjectOutputStream(new FileOutputStream(FILE_NAME))) {
+
+            out.writeObject(inventory);
+            out.writeObject(history);
+
+            System.out.println("\nData saved successfully!");
+
+        } catch (IOException e) {
+            System.out.println("Error saving data: " + e.getMessage());
+        }
+    }
+
+    // LOAD (Deserialization)
+    Object[] load() {
+
+        try (ObjectInputStream in =
+                     new ObjectInputStream(new FileInputStream(FILE_NAME))) {
+
+            InventoryService inventory = (InventoryService) in.readObject();
+            BookingHistory history = (BookingHistory) in.readObject();
+
+            System.out.println("\nData loaded successfully!");
+
+            return new Object[]{inventory, history};
+
+        } catch (FileNotFoundException e) {
+            System.out.println("\nNo previous data found. Starting fresh.");
+        } catch (Exception e) {
+            System.out.println("\nError loading data. Starting with safe defaults.");
+        }
+
+        return null;
+    }
+}
+
+// MAIN CLASS
 public class Main {
 
     public static void main(String[] args) {
 
-        System.out.println("===== Book My Stay App v3.1 =====");
+        System.out.println("===== Book My Stay App v12.0 =====");
 
-        Room single = new SingleRoom();
-        Room doubleRoom = new DoubleRoom();
-        Room suite = new SuiteRoom();
+        PersistenceService persistence = new PersistenceService();
 
-        RoomInventory inventory = new RoomInventory();
+        InventoryService inventory;
+        BookingHistory history;
 
-        System.out.println("\nRoom Details:");
+        // LOAD EXISTING DATA
+        Object[] data = persistence.load();
 
-        single.displayRoomDetails();
-        System.out.println("Available: " + inventory.getAvailability("Single Room"));
+        if (data != null) {
+            inventory = (InventoryService) data[0];
+            history = (BookingHistory) data[1];
+        } else {
+            inventory = new InventoryService();
+            history = new BookingHistory();
+        }
 
-        System.out.println();
+        // Simulate new booking
+        Reservation r1 = new Reservation("RES201", "Alice", "Single Room");
+        history.addReservation(r1);
 
-        doubleRoom.displayRoomDetails();
-        System.out.println("Available: " + inventory.getAvailability("Double Room"));
-
-        System.out.println();
-
-        suite.displayRoomDetails();
-        System.out.println("Available: " + inventory.getAvailability("Suite Room"));
-
+        // Display current state
         inventory.displayInventory();
+        history.display();
+
+        // SAVE before shutdown
+        persistence.save(inventory, history);
     }
 }
