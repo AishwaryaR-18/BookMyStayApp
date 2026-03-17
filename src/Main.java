@@ -1,66 +1,57 @@
-import java.util.HashMap;
+import java.util.*;
 
-abstract class Room {
-    String roomType;
-    int beds;
-    double price;
+class AddOnService {
+    String serviceName;
+    double cost;
 
-    Room(String roomType, int beds, double price) {
-        this.roomType = roomType;
-        this.beds = beds;
-        this.price = price;
-    }
-
-    void displayRoomDetails() {
-        System.out.println("Room Type: " + roomType);
-        System.out.println("Beds: " + beds);
-        System.out.println("Price per night: " + price);
+    AddOnService(String serviceName, double cost) {
+        this.serviceName = serviceName;
+        this.cost = cost;
     }
 }
 
-class SingleRoom extends Room {
-    SingleRoom() {
-        super("Single Room", 1, 1000);
-    }
-}
+class AddOnServiceManager {
 
-class DoubleRoom extends Room {
-    DoubleRoom() {
-        super("Double Room", 2, 1800);
-    }
-}
+    private HashMap<String, List<AddOnService>> serviceMap;
 
-class SuiteRoom extends Room {
-    SuiteRoom() {
-        super("Suite Room", 3, 3500);
-    }
-}
-
-class RoomInventory {
-
-    private HashMap<String, Integer> inventory;
-
-    RoomInventory() {
-        inventory = new HashMap<>();
-
-        inventory.put("Single Room", 5);
-        inventory.put("Double Room", 3);
-        inventory.put("Suite Room", 2);
+    AddOnServiceManager() {
+        serviceMap = new HashMap<>();
     }
 
-    int getAvailability(String roomType) {
-        return inventory.getOrDefault(roomType, 0);
+    void addService(String reservationId, AddOnService service) {
+        serviceMap.putIfAbsent(reservationId, new ArrayList<>());
+        serviceMap.get(reservationId).add(service);
     }
 
-    void updateAvailability(String roomType, int count) {
-        inventory.put(roomType, count);
-    }
+    double calculateTotalCost(String reservationId) {
+        double total = 0;
 
-    void displayInventory() {
-        System.out.println("\nCurrent Room Inventory:");
-        for (String type : inventory.keySet()) {
-            System.out.println(type + " : " + inventory.get(type));
+        List<AddOnService> services = serviceMap.get(reservationId);
+
+        if (services != null) {
+            for (AddOnService s : services) {
+                total += s.cost;
+            }
         }
+
+        return total;
+    }
+
+    void displayServices(String reservationId) {
+        System.out.println("\nServices for Reservation ID: " + reservationId);
+
+        List<AddOnService> services = serviceMap.get(reservationId);
+
+        if (services == null || services.isEmpty()) {
+            System.out.println("No add-on services selected.");
+            return;
+        }
+
+        for (AddOnService s : services) {
+            System.out.println(s.serviceName + " - " + s.cost);
+        }
+
+        System.out.println("Total Add-On Cost: " + calculateTotalCost(reservationId));
     }
 }
 
@@ -68,29 +59,20 @@ public class Main {
 
     public static void main(String[] args) {
 
-        System.out.println("===== Book My Stay App v3.1 =====");
+        System.out.println("===== Book My Stay App v7.0 =====");
 
-        Room single = new SingleRoom();
-        Room doubleRoom = new DoubleRoom();
-        Room suite = new SuiteRoom();
+        String reservationId = "RES123";
 
-        RoomInventory inventory = new RoomInventory();
+        AddOnService wifi = new AddOnService("WiFi", 200);
+        AddOnService breakfast = new AddOnService("Breakfast", 500);
+        AddOnService spa = new AddOnService("Spa", 1000);
 
-        System.out.println("\nRoom Details:");
+        AddOnServiceManager manager = new AddOnServiceManager();
 
-        single.displayRoomDetails();
-        System.out.println("Available: " + inventory.getAvailability("Single Room"));
+        manager.addService(reservationId, wifi);
+        manager.addService(reservationId, breakfast);
+        manager.addService(reservationId, spa);
 
-        System.out.println();
-
-        doubleRoom.displayRoomDetails();
-        System.out.println("Available: " + inventory.getAvailability("Double Room"));
-
-        System.out.println();
-
-        suite.displayRoomDetails();
-        System.out.println("Available: " + inventory.getAvailability("Suite Room"));
-
-        inventory.displayInventory();
+        manager.displayServices(reservationId);
     }
 }
