@@ -1,95 +1,105 @@
-import java.util.HashMap;
+import java.util.*;
 
-abstract class Room {
-    String roomType;
-    int beds;
-    double price;
-
-    Room(String roomType, int beds, double price) {
-        this.roomType = roomType;
-        this.beds = beds;
-        this.price = price;
-    }
-
-    void displayRoomDetails() {
-        System.out.println("Room Type: " + roomType);
-        System.out.println("Beds: " + beds);
-        System.out.println("Price per night: " + price);
+// Custom Exception
+class InvalidBookingException extends Exception {
+    InvalidBookingException(String message) {
+        super(message);
     }
 }
 
-class SingleRoom extends Room {
-    SingleRoom() {
-        super("Single Room", 1, 1000);
-    }
-}
-
-class DoubleRoom extends Room {
-    DoubleRoom() {
-        super("Double Room", 2, 1800);
-    }
-}
-
-class SuiteRoom extends Room {
-    SuiteRoom() {
-        super("Suite Room", 3, 3500);
-    }
-}
-
-class RoomInventory {
+// Inventory Service
+class InventoryService {
 
     private HashMap<String, Integer> inventory;
 
-    RoomInventory() {
+    InventoryService() {
         inventory = new HashMap<>();
+        inventory.put("Single Room", 2);
+        inventory.put("Double Room", 1);
+        inventory.put("Suite Room", 0);
+    }
 
-        inventory.put("Single Room", 5);
-        inventory.put("Double Room", 3);
-        inventory.put("Suite Room", 2);
+    boolean isValidRoomType(String roomType) {
+        return inventory.containsKey(roomType);
     }
 
     int getAvailability(String roomType) {
         return inventory.getOrDefault(roomType, 0);
     }
 
-    void updateAvailability(String roomType, int count) {
-        inventory.put(roomType, count);
+    void bookRoom(String roomType) throws InvalidBookingException {
+
+        if (!isValidRoomType(roomType)) {
+            throw new InvalidBookingException("Invalid room type: " + roomType);
+        }
+
+        int available = inventory.get(roomType);
+
+        if (available <= 0) {
+            throw new InvalidBookingException("No rooms available for: " + roomType);
+        }
+
+        // Safe update
+        inventory.put(roomType, available - 1);
     }
 
     void displayInventory() {
-        System.out.println("\nCurrent Room Inventory:");
+        System.out.println("\nCurrent Inventory:");
         for (String type : inventory.keySet()) {
             System.out.println(type + " : " + inventory.get(type));
         }
     }
 }
 
+// Booking Service with Validation
+class BookingService {
+
+    private InventoryService inventory;
+
+    BookingService(InventoryService inventory) {
+        this.inventory = inventory;
+    }
+
+    void createBooking(String guestName, String roomType) {
+
+        try {
+            // Fail-fast validation
+            if (guestName == null || guestName.isEmpty()) {
+                throw new InvalidBookingException("Guest name cannot be empty");
+            }
+
+            inventory.bookRoom(roomType);
+
+            System.out.println("Booking successful for " + guestName +
+                    " (" + roomType + ")");
+
+        } catch (InvalidBookingException e) {
+            System.out.println("Booking Failed: " + e.getMessage());
+        }
+    }
+}
+
+// MAIN CLASS
 public class Main {
 
     public static void main(String[] args) {
 
-        System.out.println("===== Book My Stay App v3.1 =====");
+        System.out.println("===== Book My Stay App v9.0 =====");
 
-        Room single = new SingleRoom();
-        Room doubleRoom = new DoubleRoom();
-        Room suite = new SuiteRoom();
+        InventoryService inventory = new InventoryService();
+        BookingService bookingService = new BookingService(inventory);
 
-        RoomInventory inventory = new RoomInventory();
+        // Valid booking
+        bookingService.createBooking("Alice", "Single Room");
 
-        System.out.println("\nRoom Details:");
+        // Invalid room type
+        bookingService.createBooking("Bob", "Luxury Room");
 
-        single.displayRoomDetails();
-        System.out.println("Available: " + inventory.getAvailability("Single Room"));
+        // No availability
+        bookingService.createBooking("Charlie", "Suite Room");
 
-        System.out.println();
-
-        doubleRoom.displayRoomDetails();
-        System.out.println("Available: " + inventory.getAvailability("Double Room"));
-
-        System.out.println();
-
-        suite.displayRoomDetails();
-        System.out.println("Available: " + inventory.getAvailability("Suite Room"));
+        // Empty guest name
+        bookingService.createBooking("", "Double Room");
 
         inventory.displayInventory();
     }
